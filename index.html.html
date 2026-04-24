@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>REXXY AI</title>
+
+<style>
+body {
+    background: radial-gradient(circle, black, #001f2f);
+    color: cyan;
+    font-family: Arial;
+    text-align: center;
+}
+
+h1 {
+    text-shadow: 0 0 10px cyan;
+}
+
+#brand {
+    color: #00ffff;
+    opacity: 0.8;
+    margin-bottom: 10px;
+}
+
+#chat {
+    width:80%;
+    height:400px;
+    margin:auto;
+    border:1px solid cyan;
+    overflow:auto;
+    padding:10px;
+    text-align:left;
+    border-radius:10px;
+    box-shadow:0 0 15px cyan;
+    background:#000814;
+}
+
+input {
+    padding:10px;
+    margin:5px;
+    border-radius:5px;
+    border:none;
+    width: 65%;
+    outline:none;
+}
+
+button {
+    padding:10px;
+    background:cyan;
+    border:none;
+    cursor:pointer;
+    border-radius:5px;
+    margin: 2px;
+    transition:0.3s;
+}
+
+button:hover {
+    transform: scale(1.05);
+    background:#00ffffaa;
+}
+
+.fade {
+    animation: fadeIn 0.4s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from {opacity:0; transform: translateY(10px);}
+    to {opacity:1; transform: translateY(0);}
+}
+
+.typing::after {
+    content: "|";
+    animation: blink 1s infinite;
+}
+
+@keyframes blink {
+    50% {opacity:0;}
+}
+</style>
+</head>
+
+<body>
+
+<h1>🤖 REXXY AI</h1>
+
+<p id="brand">Made by <b>Binary Tech</b></p>
+
+<div id="chat"></div>
+
+<input id="input" placeholder="Ask anything...">
+<br>
+
+<button onclick="send()">SEND</button>
+<button onclick="startMic()">🎤 MIC</button>
+<button onclick="clearChat()">CLEAR</button>
+
+<script>
+
+let chat = document.getElementById("chat");
+let input = document.getElementById("input");
+
+/* 🔊 VOICE */
+function speak(text){
+    speechSynthesis.cancel();
+    let s = new SpeechSynthesisUtterance(text);
+    s.rate = 1;
+    s.pitch = 1.1;
+    speechSynthesis.speak(s);
+}
+
+/* 💬 CHAT UI */
+function addChat(sender,text){
+
+    let box = document.createElement("div");
+    box.classList.add("fade");
+
+    box.style.margin="10px";
+    box.style.padding="10px";
+    box.style.borderRadius="10px";
+    box.style.background = sender==="YOU" ? "#002244" : "#011133";
+    box.style.textAlign = sender==="YOU" ? "right" : "left";
+    box.style.boxShadow = "0 0 8px cyan";
+
+    let color = sender==="YOU" ? "#00ff88" : "#00ffff";
+
+    box.innerHTML = `<b style="color:${color}">${sender}:</b><br><span class="typing"></span>`;
+    chat.appendChild(box);
+
+    let span = box.querySelector("span");
+    let i = 0;
+
+    function type(){
+        if(i < text.length){
+            span.innerHTML += text[i];
+            i++;
+            setTimeout(type, 10);
+        }
+    }
+    type();
+
+    chat.scrollTop = chat.scrollHeight;
+}
+
+/* 🤖 AI ENGINE (ALL IN ONE) */
+function brain(cmd){
+
+    cmd = cmd.toLowerCase();
+
+    // 🔥 OWNER RESPONSE
+    if(cmd.includes("who made you") || cmd.includes("who created you")){
+        return "I was made by AASHISH TRIPATHI, FOUNDER OF BINARY TECH IN 2026 IN KANPUR. HE STUDIES IN ST THOMAS.";
+    }
+
+    // greetings
+    if(cmd.match(/hi|hello|hey/))
+        return "Hello 👋 I am REXXY AI";
+
+    // basic info
+    if(cmd.includes("how are you"))
+        return "I'm working perfectly 🤖";
+
+    if(cmd.includes("your name"))
+        return "REXXY AI";
+
+    if(cmd.includes("time"))
+        return new Date().toLocaleTimeString();
+
+    if(cmd.includes("date"))
+        return new Date().toLocaleDateString();
+
+    if(cmd.includes("joke"))
+        return "Why do coders hate bugs? 😂 Because they crash code!";
+
+    // math
+    let m = cmd.match(/(\d+)\s*([+\-*/])\s*(\d+)/);
+    if(m){
+        return Function("return "+m[1]+m[2]+m[3])();
+    }
+
+    // fallback → search trigger
+    return null;
+}
+
+/* 🔎 SMART SEARCH ENGINE */
+async function search(query){
+
+    try{
+        let r = await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1`);
+        let d = await r.json();
+
+        let res =
+            d.AbstractText ||
+            d.Heading ||
+            d.RelatedTopics?.[0]?.Text ||
+            "No results found";
+
+        addChat("SEARCH",res);
+        speak(res.substring(0,150));
+
+    }catch(e){
+        addChat("AI","Search failed");
+    }
+}
+
+/* 🚀 MAIN FUNCTION (AI + SEARCH COMBINED) */
+function send(){
+
+    let cmd = input.value.trim();
+    if(!cmd) return;
+
+    addChat("YOU",cmd);
+    input.value="";
+
+    let res = brain(cmd);
+
+    if(res){
+        addChat("AI",res);
+        speak(res);
+    } else {
+        addChat("AI","Searching... 🔎");
+        search(cmd);
+    }
+}
+
+/* 🎤 MIC */
+function startMic(){
+    let SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!SR) return alert("Use Chrome browser");
+
+    let r = new SR();
+    r.lang="en-US";
+
+    r.onresult = e=>{
+        input.value = e.results[0][0].transcript;
+        send();
+    };
+
+    r.start();
+}
+
+/* 🧹 CLEAR CHAT */
+function clearChat(){
+    chat.innerHTML="";
+    speak("Chat cleared");
+}
+
+/* ENTER KEY SUPPORT */
+input.addEventListener("keypress",e=>{
+    if(e.key==="Enter") send();
+});
+
+/* START */
+window.onload=()=>{
+    speak("REXXY AI activated by Binary Tech");
+};
+
+</script>
+
+</body>
+</html>
